@@ -153,12 +153,44 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ==========================================================
      HERO IMAGE SLOW ZOOM
      ========================================================== */
-  const heroImg = document.querySelector('.hero__bg img');
-  if (heroImg) {
+  const heroImg = document.querySelector('.hero__image img');
+  const heroImage = heroImg?.closest('.hero__image');
+  if (heroImg && heroImage) {
+    const updateHeroImageSizes = () => {
+      const coverScale = Math.max(
+        heroImage.clientWidth / heroImg.naturalWidth,
+        heroImage.clientHeight / heroImg.naturalHeight
+      );
+      const coverWidth = heroImg.naturalWidth * coverScale;
+      const coverHeight = heroImg.naturalHeight * coverScale;
+      heroImage.style.setProperty('--hero-cover-size', `${coverWidth}px ${coverHeight}px`);
+      heroImage.style.setProperty('--hero-zoom-size', `${coverWidth * 1.07}px ${coverHeight * 1.07}px`);
+    };
+
+    const startHeroZoom = () => {
+      heroImage.style.backgroundImage = `url(${JSON.stringify(heroImg.currentSrc)})`;
+      updateHeroImageSizes();
+      window.addEventListener('resize', updateHeroImageSizes);
+
+      const startTransition = () => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => heroImage.classList.add('loaded'));
+        });
+      };
+
+      if (typeof heroImg.decode === 'function') {
+        heroImg.decode().then(startTransition).catch(error => {
+          console.error('Hero image decoding failed; zoom was not started.', error);
+        });
+      } else {
+        startTransition();
+      }
+    };
+
     if (heroImg.complete) {
-      heroImg.classList.add('loaded');
+      startHeroZoom();
     } else {
-      heroImg.addEventListener('load', () => heroImg.classList.add('loaded'));
+      heroImg.addEventListener('load', startHeroZoom, { once: true });
     }
   }
 
@@ -166,7 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
      HERO PARALLAX
      ========================================================== */
   const heroContent = document.querySelector('.hero__content');
-  const heroBg = document.querySelector('.hero__bg img');
+  const heroBg = document.querySelector('.hero__image');
   window.addEventListener('scroll', () => {
     const scrollY = window.scrollY;
     if (scrollY < window.innerHeight) {
